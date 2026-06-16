@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The Two Californias of EV Adoption (DV-377 Assignment 2)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="kicker">DV-377 Assignment 2 · Ankush Rai</p>
+      <h1>The Two Californias of EV Adoption</h1>
+      <p class="hook">
+        California pushes the country's EV transition hard, but the transition
+        inside California is not even. Between 2010 and 2025, new electrified
+        vehicles per capita (battery, plug-in hybrid, and hydrogen, as the CEC
+        groups them) stacked up along the coast and the Bay Area, while the
+        Central Valley and the far north stayed mostly flat. The same state
+        with a 2035 EV mandate still has counties where roughly one out of a
+        thousand new cars has a plug or a fuel cell.
+      </p>
+      <p class="hook">
+        Drag the slider to watch the frontier spread north and inland. Click a
+        county to pin its trajectory in the side panel; you can pin up to three
+        at once to compare. Drag a date range on the trend chart and the map
+        switches to show <em>cumulative</em> adoption over that window.
+      </p>
+    </header>
+
+    <section class="viz">
+      <div id="map-pane">
+        <div id="map-header">
+          <div>
+            <span class="quarter-label" id="quarter-label">2025 Q4</span>
+            <span class="mode-label" id="mode-label">single quarter</span>
+            <button type="button" id="clear-range" hidden>clear range</button>
+          </div>
+          <div id="legend"></div>
+        </div>
+        <div id="map"></div>
+        <div id="slider-row">
+          <input type="range" id="slider" min="0" max="63" value="63" step="1">
+          <div id="slider-ticks"></div>
+        </div>
+      </div>
+      <aside id="trend-pane">
+        <h2>Trend</h2>
+        <p class="trend-help" id="trend-help">
+          Click a county on the map to pin its trajectory. Up to three counties.
+        </p>
+        <div id="pin-list"></div>
+        <div id="trend"></div>
+        <button id="clear-pins" type="button" hidden>Clear pinned counties</button>
+      </aside>
+    </section>
+
+    <section class="rationale">
+      <h2>Design rationale</h2>
+
+      <h3>Why a choropleth and a linked time series</h3>
+      <p>
+        I wanted to show a geographic story that also moved through time. A
+        choropleth alone answers "where" at one instant. A trend chart alone
+        answers "when" for one place. Putting both on the page and letting them
+        talk to each other (click a county on the map, see its line in the
+        side panel; drag a window on the line, see it as a cumulative map)
+        gives the reader a way to ask their own follow-up questions instead of
+        just watching an animation.
+      </p>
+
+      <h3>What I am counting as a "ZEV"</h3>
+      <p>
+        I sum all three fuel types in the CEC dataset: battery electric,
+        plug-in hybrid, and hydrogen fuel cell. The CEC publishes them under
+        one "Zero Emission Vehicle" header, but strictly only BEV and FCEV are
+        zero-emission at the tailpipe. PHEVs emit when running on gasoline. I
+        kept them in because the story I want to tell is the shift away from a
+        purely-internal-combustion fleet, and at the county-quarter aggregate
+        the three categories move together. Splitting them out would have
+        added a fuel-type dimension to a viz that is already doing a lot of
+        work on geography and time.
+      </p>
+
+      <h3>Why "per 1,000 residents" and not raw counts</h3>
+      <p>
+        If I plot raw EV counts on the map, every frame looks like a Los
+        Angeles heatmap. LA County has about 10 million people, so it dominates
+        any quarter, and the actual adoption story (where EVs are catching on
+        relative to population) gets buried. Per-capita rates put a small
+        county like Marin on the same scale as a giant one like LA.
+      </p>
+      <p>
+        I did look at the cleaner option, "% of new vehicles sold this quarter
+        that were EVs." The DMV only publishes annual snapshots of all
+        registered vehicles by ZIP code, not new-vehicle counts by county-quarter,
+        and stitching ZIP-level data into the CEC's quarterly cadence would
+        have added more noise than it removed. Population came from the US
+        Census ACS 5-year estimates, 2010 through 2023. For 2024 and 2025 I
+        extrapolated forward from the 2022-to-2023 change. CA county populations
+        move slowly, so that approximation is small compared with the noise in
+        the EV counts themselves.
+      </p>
+
+      <h3>Why a fixed, square-root color scale</h3>
+      <p>
+        Sequential single-hue greens, fixed across every year, anchored to the
+        98th-percentile value in 2025 (so one outlier county-quarter does not
+        own the whole ramp). This was probably the call I thought about the
+        most. If I rescale the color ramp every frame, every year looks equally
+        colorful and the actual story (slow saturation along the coast)
+        disappears. With a fixed scale, 2010 looks almost blank, because it
+        almost is, and that emptiness is the point.
+      </p>
+      <p>
+        Inside the ramp I used square-root rather than linear. Rates span nearly
+        two orders of magnitude (Lassen sits around 0.1, Santa Clara around 5).
+        On a linear ramp the bottom 80% of counties collapse into a single
+        nearly-invisible band. Square-root opens up the low end so the rural
+        counties are still readable. I picked greens over viridis because the
+        topic has a fairly obvious cultural color, and a single-hue ramp does
+        not really lose anything for an ordered scalar like this.
+      </p>
+
+      <h3>What I left out, on purpose</h3>
+      <ul>
+        <li>
+          <strong>Make and model.</strong> The dataset has roughly 50 brands and
+          250 models. A brand-share strip below the map would have been a fun
+          second view, but it is also a second story competing with the first
+          one. I would rather land one story cleanly.
+        </li>
+        <li>
+          <strong>2008 and 2009.</strong> EV volume in California before the
+          Nissan Leaf shipped (late 2010) is essentially zero. Two empty
+          starting frames would just waste the slider.
+        </li>
+        <li>
+          <strong>The "Out Of State" row.</strong> The CEC dataset has a row
+          for sales to non-California buyers. It is not a place on a CA map, so
+          I drop it. (It is its own interesting story, just not this one.)
+        </li>
+        <li>
+          <strong>Autoplay on the slider.</strong> An auto-playing animation
+          takes control away from the reader. I would rather make scrubbing
+          deliberate.
+        </li>
+      </ul>
+
+      <h3>The methodology breaks</h3>
+      <p>
+        The CEC's Readme notes that they changed how they query the
+        registration database in 2023, and again in 2025. I drew those as
+        faint dashed vertical rules on the trend chart only. They are subtle
+        on purpose. A reader who is looking carefully will notice; a casual
+        reader will not be distracted. Putting the rules on the map would have
+        made them feel bigger than they actually are.
+      </p>
+
+      <h3>How interactivity earns its 15%</h3>
+      <p>
+        Three things tie together. The 64-step quarterly slider drives the map.
+        Clicking a county pins its full trajectory in the side panel and
+        outlines that county on the map in a matching color. Dragging a date
+        range on the trend chart switches the map into a cumulative-window
+        view, with the legend label updating so the unit stays clear. The map
+        and trend chart use the same denominator (per 1,000 residents), so a
+        number you read in a tooltip means the same thing as a number you read
+        off the line chart. Easy to get wrong, easy to verify.
+      </p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6"></script>
+  <script src="app.js"></script>
+</body>
+</html>
